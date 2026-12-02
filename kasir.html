@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kasir & POS - PangUbiPop</title>
+    <link rel="stylesheet" href="kasir.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- TOPBAR KASIR -->
+    <header class="kasir-topbar">
+        <div class="topbar-brand">
+            <div class="brand-avatar">🫧</div>
+            <div class="brand-info">
+                <h1>PangUbiPop POS</h1>
+                <span class="brand-status"><span class="dot-live"></span> Kasir Aktif</span>
+            </div>
+        </div>
+
+        <nav class="kasir-nav">
+            <button type="button" class="nav-tab active" data-tab="pos" onclick="switchTab('pos')">
+                <span class="tab-icon">🛒</span> Kasir (POS)
+            </button>
+            <button type="button" class="nav-tab" data-tab="orders" onclick="switchTab('orders')">
+                <span class="tab-icon">📋</span> Pesanan Masuk
+                <span id="badge-pending-count" class="tab-badge" style="display: none;">0</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="reports" onclick="switchTab('reports')">
+                <span class="tab-icon">📊</span> Laporan
+            </button>
+            <button type="button" class="nav-tab" data-tab="database" onclick="switchTab('database')">
+                <span class="tab-icon">💾</span> Database
+            </button>
+        </nav>
+
+        <div class="topbar-actions">
+            <div class="clock-display" id="realtime-clock">--:--:--</div>
+            <a href="index.html" class="btn-topbar-link" title="Buka Menu Pembeli">🛍️ Menu Web</a>
+            <button type="button" class="btn-topbar-lock" onclick="lockKasir()" title="Kunci Kasir">🔒 Kunci</button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="kasir-main">
+
+        <!-- ================= SECTION 1: POS / KASIR WALK-IN ================= -->
+        <section id="view-pos" class="view-section active">
+            <div class="pos-layout">
+                <!-- Sisi Kiri: Katalog Produk -->
+                <div class="pos-products-col">
+                    <div class="pos-section-header">
+                        <h2>Menu PangUbiPop</h2>
+                        <span class="sub-text">Pilih menu untuk menambahkan ke pesanan kasir</span>
+                    </div>
+
+                    <div class="pos-product-grid">
+                        <!-- Produk 1 -->
+                        <div class="pos-card" onclick="posAddToCart('pang')">
+                            <div class="pos-card-img">
+                                <img src="pangsit-logo.jpg" alt="Mini Pangsit"
+                                    onerror="this.parentElement.innerHTML='🥟'">
+                            </div>
+                            <div class="pos-card-body">
+                                <h3>Mini Pangsit (Pang)</h3>
+                                <p class="pos-card-desc">Pangsit mini gurih renyah.</p>
+                                <div class="pos-card-footer">
+                                    <span class="pos-price">Rp 12.000</span>
+                                    <button type="button" class="btn-add-mini">+ Tambah</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Produk 2 -->
+                        <div class="pos-card" onclick="posAddToCart('ubi')">
+                            <div class="pos-card-img">
+                                <img src="ubi.logo.jpg" alt="Ubi Brule" onerror="this.parentElement.innerHTML='🍠'">
+                            </div>
+                            <div class="pos-card-body">
+                                <h3>Ubi Brule (Ubi)</h3>
+                                <p class="pos-card-desc">Ubi lembut karamel panggang.</p>
+                                <div class="pos-card-footer">
+                                    <span class="pos-price">Rp 12.000</span>
+                                    <button type="button" class="btn-add-mini">+ Tambah</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Produk 3 -->
+                        <div class="pos-card best-deal" onclick="posAddToCart('pop')">
+                            <div class="pos-card-badge">HEMAT</div>
+                            <div class="pos-card-img">
+                                <img src="bundling-logo.png" alt="Bundling Package"
+                                    onerror="this.parentElement.innerHTML='🫧'">
+                            </div>
+                            <div class="pos-card-body">
+                                <h3>Bundling Package (Pop)</h3>
+                                <p class="pos-card-desc">1 Mini Pangsit + 1 Ubi Brule.</p>
+                                <div class="pos-card-footer">
+                                    <span class="pos-price">Rp 22.000</span>
+                                    <button type="button" class="btn-add-mini">+ Tambah</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sisi Kanan: Keranjang Kasir & Pembayaran -->
+                <div class="pos-cart-col">
+                    <div class="cart-box">
+                        <div class="cart-box-header">
+                            <div>
+                                <h3>Keranjang Kasir</h3>
+                                <span id="cart-item-count" class="cart-count">0 item</span>
+                            </div>
+                            <button type="button" class="btn-clear-cart" onclick="posClearCart()">Hapus Semua</button>
+                        </div>
+
+                        <!-- Data Pelanggan Kasir -->
+                        <div class="cart-customer-inputs">
+                            <input type="text" id="pos-cust-name" placeholder="Nama Pelanggan (opsional)"
+                                class="pos-input">
+                            <input type="text" id="pos-cust-notes"
+                                placeholder="Catatan pesanan (misal: pedas, banyak saus)" class="pos-input"
+                                style="margin-top: 6px;">
+                        </div>
+
+                        <!-- Item Keranjang -->
+                        <div id="pos-cart-items" class="cart-items-container">
+                            <div class="cart-empty-state">
+                                <span>🛒</span>
+                                <p>Keranjang masih kosong</p>
+                                <small>Klik menu di samping untuk menambahkan</small>
+                            </div>
+                        </div>
+
+                        <!-- Ringkasan Total & Pembayaran -->
+                        <div class="cart-footer">
+                            <div class="cart-total-row">
+                                <span>Total Tagihan:</span>
+                                <strong id="pos-total-display">Rp 0</strong>
+                            </div>
+
+                            <!-- Pilihan Metode Bayar Kasir -->
+                            <div class="pos-payment-selector">
+                                <label>Metode Pembayaran:</label>
+                                <div class="pay-method-buttons">
+                                    <button type="button" class="btn-pay-method active" data-method="Tunai (Cash)"
+                                        onclick="posSelectPayment('Tunai (Cash)')">💵 Tunai (Cash)</button>
+                                    <button type="button" class="btn-pay-method" data-method="QRIS / GoPay"
+                                        onclick="posSelectPayment('QRIS / GoPay')">📱 QRIS / GoPay</button>
+                                </div>
+                            </div>
+
+                            <!-- Panel Khusus Pembayaran Tunai (Kalkulator Kembalian) -->
+                            <div id="cash-calculator-box" class="cash-calc-box">
+                                <div class="cash-input-group">
+                                    <label for="pos-cash-input">Uang Diterima:</label>
+                                    <input type="number" id="pos-cash-input" placeholder="0" step="1000" min="0"
+                                        class="pos-input cash-field" oninput="posCalculateChange()">
+                                </div>
+                                <div class="quick-cash-chips">
+                                    <button type="button" class="btn-chip-pas" onclick="posSetExactCash()">⚡ Uang Pas</button>
+                                    <button type="button" class="btn-chip-clear" onclick="posClearCash()" title="Reset Uang Tunai">✕ Reset</button>
+                                </div>
+                                <div class="quick-cash-chips" style="margin-top: 6px;">
+                                    <span style="font-size: 0.72rem; color: #16a34a; font-weight: 700; align-self: center; margin-right: 2px;">+Tambah:</span>
+                                    <button type="button" class="btn-chip-add" onclick="posAddCash(1000)">+1.000</button>
+                                    <button type="button" class="btn-chip-add" onclick="posAddCash(2000)">+2.000</button>
+                                    <button type="button" class="btn-chip-add" onclick="posAddCash(5000)">+5.000</button>
+                                    <button type="button" class="btn-chip-add" onclick="posAddCash(10000)">+10.000</button>
+                                    <button type="button" class="btn-chip-add" onclick="posAddCash(20000)">+20.000</button>
+                                    <button type="button" class="btn-chip-add" onclick="posAddCash(50000)">+50.000</button>
+                                </div>
+                                <div class="quick-cash-chips" style="margin-top: 6px;">
+                                    <span style="font-size: 0.72rem; color: #dc2626; font-weight: 700; align-self: center; margin-right: 2px;">-Kurang:</span>
+                                    <button type="button" class="btn-chip-sub" onclick="posSubtCash(1000)">-1.000</button>
+                                    <button type="button" class="btn-chip-sub" onclick="posSubtCash(2000)">-2.000</button>
+                                    <button type="button" class="btn-chip-sub" onclick="posSubtCash(5000)">-5.000</button>
+                                    <button type="button" class="btn-chip-sub" onclick="posSubtCash(10000)">-10.000</button>
+                                    <button type="button" class="btn-chip-sub" onclick="posSubtCash(20000)">-20.000</button>
+                                    <button type="button" class="btn-chip-sub" onclick="posSubtCash(50000)">-50.000</button>
+                                </div>
+                                <div class="change-display-row">
+                                    <span>Kembalian:</span>
+                                    <strong id="pos-change-display" class="change-amount">Rp 0</strong>
+                                </div>
+                            </div>
+
+                            <!-- Pilihan Status Awal Pesanan Kasir -->
+                            <div class="pos-status-selector">
+                                <label>Status Pesanan Kasir:</label>
+                                <div class="status-method-buttons">
+                                    <button type="button" id="btn-status-selesai" class="btn-pos-status active"
+                                        onclick="posSelectInitialStatus('Selesai')">
+                                        ✅ Sudah Selesai (Langsung Jadi)
+                                    </button>
+                                    <button type="button" id="btn-status-proses" class="btn-pos-status"
+                                        onclick="posSelectInitialStatus('Diproses')">
+                                        👨‍🍳 Sedang Diproses (Antri Masak)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Tombol Eksekusi Transaksi -->
+                            <div class="pos-action-buttons">
+                                <button type="button" class="btn-pos-submit" onclick="posProcessTransaction(true)">
+                                    ⚡ Bayar & Cetak Struk
+                                </button>
+                                <button type="button" class="btn-pos-save" onclick="posProcessTransaction(false)">
+                                    Simpan Pesanan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= SECTION 2: DAFTAR PESANAN & TRANSAKSI ================= -->
+        <section id="view-orders" class="view-section">
+            <div class="orders-header-bar">
+                <div class="orders-title-box">
+                    <h2>Daftar Pesanan & Riwayat Transaksi</h2>
+                    <p>Pantau pesanan masuk secara real-time dari website maupun kasir</p>
+                </div>
+
+                <div class="orders-toolbar">
+                    <div class="search-input-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="order-search-input" placeholder="Cari invoice, nama, atau no WA..."
+                            oninput="filterOrders()">
+                    </div>
+
+                    <div class="filter-dropdown-box">
+                        <select id="order-source-filter" onchange="filterOrders()" class="pos-select">
+                            <option value="all">Semua Sumber</option>
+                            <option value="Online">Web (Online)</option>
+                            <option value="Kasir">Kasir (Walk-in)</option>
+                        </select>
+                    </div>
+
+                    <button type="button" class="btn-refresh" onclick="loadOrdersTable()" title="Segarkan Data">🔄
+                        Refresh</button>
+                </div>
+            </div>
+
+            <!-- Tab Filter Status -->
+            <div class="order-status-tabs">
+                <button type="button" class="status-tab active" data-status="all" onclick="filterByStatus('all')">
+                    Semua (<span id="count-all">0</span>)
+                </button>
+                <button type="button" class="status-tab badge-baru" data-status="Baru" onclick="filterByStatus('Baru')">
+                    Pesanan Baru (<span id="count-baru">0</span>)
+                </button>
+                <button type="button" class="status-tab badge-proses" data-status="Diproses"
+                    onclick="filterByStatus('Diproses')">
+                    Diproses (<span id="count-proses">0</span>)
+                </button>
+                <button type="button" class="status-tab badge-selesai" data-status="Selesai"
+                    onclick="filterByStatus('Selesai')">
+                    Selesai (<span id="count-selesai">0</span>)
+                </button>
+                <button type="button" class="status-tab badge-batal" data-status="Dibatalkan"
+                    onclick="filterByStatus('Dibatalkan')">
+                    Dibatalkan (<span id="count-batal">0</span>)
+                </button>
+            </div>
+
+            <!-- List Pesanan Grid / Table -->
+            <div id="orders-list-container" class="orders-grid">
+                <!-- Kartu Pesanan akan dimuat secara dinamis via JavaScript -->
+            </div>
+        </section>
+
+        <!-- ================= SECTION 3: LAPORAN & STATISTIK ================= -->
+        <section id="view-reports" class="view-section">
+            <div class="reports-header-bar">
+                <div>
+                    <h2>Laporan Penjualan & Analitik</h2>
+                    <p>Ringkasan performa omset, menu terlaris, dan metode pembayaran</p>
+                </div>
+
+                <div class="report-period-selector">
+                    <button type="button" class="btn-period active" data-period="today"
+                        onclick="changeReportPeriod('today')">Hari Ini</button>
+                    <button type="button" class="btn-period" data-period="7days" onclick="changeReportPeriod('7days')">7
+                        Hari</button>
+                    <button type="button" class="btn-period" data-period="all" onclick="changeReportPeriod('all')">Semua
+                        Waktu</button>
+                    <button type="button" class="btn-export-csv" onclick="PangUbiDB.exportCSV()">📊 Export
+                        Excel/CSV</button>
+                </div>
+            </div>
+
+            <!-- Kartu KPI -->
+            <div class="kpi-grid">
+                <div class="kpi-card highlight-revenue">
+                    <div class="kpi-icon">💰</div>
+                    <div class="kpi-content">
+                        <span>Total Pendapatan (Omset)</span>
+                        <h3 id="kpi-revenue">Rp 0</h3>
+                        <small>Hanya pesanan berstatus Selesai</small>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">🧾</div>
+                    <div class="kpi-content">
+                        <span>Total Transaksi Selesai</span>
+                        <h3 id="kpi-completed">0</h3>
+                        <small id="kpi-total-orders">Dari total 0 pesanan</small>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">⏳</div>
+                    <div class="kpi-content">
+                        <span>Pesanan Aktif (Baru & Proses)</span>
+                        <h3 id="kpi-active">0</h3>
+                        <small>Perlu disiapkan / diantar</small>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">📦</div>
+                    <div class="kpi-content">
+                        <span>Total Pack Terjual</span>
+                        <h3 id="kpi-packs">0</h3>
+                        <small>Semua varian menu</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dua Kolom Analitik: Produk Terlaris & Metode Bayar -->
+            <div class="reports-columns">
+                <div class="report-box">
+                    <h3>🥟 Penjualan Per Menu</h3>
+                    <div id="report-product-breakdown" class="report-table-box">
+                        <!-- Dimuat via JS -->
+                    </div>
+                </div>
+
+                <div class="report-box">
+                    <h3>💳 Rincian Metode Pembayaran</h3>
+                    <div id="report-payment-breakdown" class="report-table-box">
+                        <!-- Dimuat via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= SECTION 4: DATABASE & BACKUP ================= -->
+        <section id="view-database" class="view-section">
+            <div class="db-header-bar">
+                <h2>Manajemen Database & Cadangan Data</h2>
+                <p>Kelola data transaksi secara aman, lakukan backup berkala, dan konfigurasi kasir.</p>
+            </div>
+
+            <div class="db-grid">
+                <!-- Kartu Cadangan & Ekspor -->
+                <div class="db-card">
+                    <div class="db-card-icon">📥</div>
+                    <h3>Backup & Ekspor Data</h3>
+                    <p>Unduh seluruh data pesanan dan pengaturan dalam format JSON untuk cadangan aman, atau CSV untuk
+                        dibuka di Excel/Spreadsheet.</p>
+                    <div class="db-card-actions">
+                        <button type="button" class="btn-db-action primary" onclick="PangUbiDB.exportJSON()">
+                            📥 Unduh Backup JSON
+                        </button>
+                        <button type="button" class="btn-db-action accent" onclick="PangUbiDB.exportCSV()">
+                            📊 Unduh Laporan Excel (CSV)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kartu Impor & Pemulihan -->
+                <div class="db-card">
+                    <div class="db-card-icon">📤</div>
+                    <h3>Pemulihan (Restore) Database</h3>
+                    <p>Pulihkan data pesanan dari file cadangan JSON sebelumnya. Berguna saat berganti perangkat kasir.
+                    </p>
+                    <div class="db-card-actions">
+                        <label class="btn-db-action secondary" style="cursor: pointer; text-align: center;">
+                            📤 Pilih File Backup (.json)
+                            <input type="file" id="import-file-input" accept=".json" style="display: none;"
+                                onchange="handleImportFile(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Kartu Pengaturan Kasir -->
+                <div class="db-card">
+                    <div class="db-card-icon">⚙️</div>
+                    <h3>Pengaturan Kasir & PIN</h3>
+                    <form id="settings-form" onsubmit="handleSaveSettings(event)">
+                        <div class="form-field-sm">
+                            <label>Nama Usaha / Outlet:</label>
+                            <input type="text" id="setting-store-name" class="pos-input" required>
+                        </div>
+                        <div class="form-field-sm">
+                            <label>Nomor WhatsApp Toko:</label>
+                            <input type="text" id="setting-store-phone" class="pos-input" required>
+                        </div>
+                        <div class="form-field-sm">
+                            <label>PIN Akses Kasir (4 Angka):</label>
+                            <input type="password" id="setting-cashier-pin" maxlength="6" class="pos-input" required>
+                        </div>
+                        <button type="submit" class="btn-db-action primary" style="margin-top: 10px;">
+                            💾 Simpan Pengaturan
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Kartu Danger Zone -->
+                <div class="db-card danger-card">
+                    <div class="db-card-icon">⚠️</div>
+                    <h3>Zona Bahaya</h3>
+                    <p>Hapus seluruh riwayat pesanan dari browser ini. Pastikan Anda sudah mengunduh backup terlebih
+                        dahulu!</p>
+                    <div class="db-card-actions">
+                        <button type="button" class="btn-db-action danger" onclick="handleResetDatabase()">
+                            🗑️ Bersihkan Seluruh Database Pesanan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= MODAL CETAK STRUK THERMAL ================= -->
+    <div id="receipt-modal" class="modal-backdrop" style="display: none;">
+        <div class="modal-content receipt-modal-box">
+            <div class="modal-header-actions no-print">
+                <h3>Pratinjau Struk Kasir</h3>
+                <button type="button" class="btn-close-modal" onclick="closeReceiptModal()">✕</button>
+            </div>
+
+            <!-- Tampilan Kertas Thermal -->
+            <div class="thermal-receipt" id="thermal-receipt-content">
+                <!-- Konten Struk Dimuat Dinamis -->
+            </div>
+
+            <div class="modal-footer-actions no-print">
+                <button type="button" class="btn-secondary" onclick="closeReceiptModal()">Tutup</button>
+                <button type="button" class="btn-primary" onclick="window.print()">🖨️ Cetak Struk (Print)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL DETAIL PESANAN ================= -->
+    <div id="order-detail-modal" class="modal-backdrop" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header-actions">
+                <h3 id="modal-order-title">Detail Pesanan</h3>
+                <button type="button" class="btn-close-modal" onclick="closeOrderDetailModal()">✕</button>
+            </div>
+            <div id="modal-order-body" class="modal-body-scroll">
+                <!-- Konten Dimuat via JS -->
+            </div>
+            <div class="modal-footer-actions" id="modal-order-actions">
+                <!-- Tombol aksi dimuat via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL KUNCI PIN KASIR ================= -->
+    <div id="pin-lock-modal" class="modal-backdrop lock-screen" style="display: none;">
+        <div class="lock-box">
+            <div class="lock-avatar">🔐</div>
+            <h2>PangUbiPop POS</h2>
+            <p>Masukkan PIN Kasir untuk membuka akses</p>
+            <div class="pin-input-box">
+                <input type="password" id="pin-input" maxlength="6" placeholder="PIN" autofocus
+                    onkeydown="if(event.key==='Enter') submitPin()">
+                <button type="button" class="btn-primary" onclick="submitPin()">Masuk</button>
+            </div>
+            <p id="pin-error-msg" class="pin-error" style="display: none;">PIN salah, silakan coba lagi!</p>
+        </div>
+    </div>
+
+    <!-- SCRIPT INCLUSION -->
+    <script src="database.js"></script>
+    <script src="kasir.js"></script>
+</body>
+
+</html>

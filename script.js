@@ -97,6 +97,7 @@ document.getElementById("orderForm").addEventListener("submit", function(e) {
     
     currentOrder = {
         invoice: `POP-${randomNum}`,
+        source: "Online (Web)",
         name: document.getElementById("name").value,
         whatsapp: document.getElementById("whatsapp").value,
         address: document.getElementById("address").value,
@@ -104,6 +105,8 @@ document.getElementById("orderForm").addEventListener("submit", function(e) {
         payment: "QRIS / GoPay", // Karena COD dihapus, metode pembayaran langsung diset ke QRIS
         items: itemsList,
         total: total,
+        status: "Baru",
+        createdAt: new Date().toISOString(),
         time: new Date().toLocaleString("id-ID")
     };
 
@@ -160,9 +163,13 @@ function setupPaymentPage(order) {
 }
 
 function confirmPayment() {
-    const history = JSON.parse(localStorage.getItem("pangubipop_orders") || "[]");
-    history.push(currentOrder);
-    localStorage.setItem("pangubipop_orders", JSON.stringify(history));
+    if (window.PangUbiDB) {
+        PangUbiDB.saveOrder(currentOrder);
+    } else {
+        const history = JSON.parse(localStorage.getItem("pangubipop_orders") || "[]");
+        history.unshift(currentOrder);
+        localStorage.setItem("pangubipop_orders", JSON.stringify(history));
+    }
 
     let itemsString = currentOrder.items.map(i => `${i.name} (x${i.qty})`).join(", ");
 
