@@ -6,8 +6,8 @@
 const KasirApp = {
     catalog: {
         pang: { name: "Mini Pangsit (Pang)", price: 12000, img: "pangsit-logo.jpg" },
-        ubi:  { name: "Ubi Brule (Ubi)", price: 12000, img: "ubi.logo.jpg" },
-        pop:  { name: "Bundling Package (Pop)", price: 22000, img: "bundling-logo.png" }
+        ubi: { name: "Ubi Brule (Ubi)", price: 12000, img: "ubi.logo.jpg" },
+        pop: { name: "Bundling Package (Pop)", price: 22000, img: "bundling-logo.png" }
     },
     cart: {
         pang: 0,
@@ -97,29 +97,75 @@ function initListeners() {
     window.addEventListener("pangubipop_db_changed", (e) => {
         const detail = e.detail || {};
         updatePendingBadge();
-        if (KasirApp.activeTab === "orders") {
             loadOrdersTable();
-        } else if (KasirApp.activeTab === "reports") {
-            renderReports();
-        }
+            if (KasirApp.activeTab === "reports") {
+                renderReports();
+            }
+            if (detail.type === "settings_updated" || detail.type === "sync_complete") {
+                loadSettingsForm();
+            }
 
-        // Jika pesanan baru masuk dari website, bunyikan alarm notifikasi!
-        if (detail.type === "order_added") {
-            playOrderNotification();
-        }
+            // Jika pesanan baru masuk dari website, bunyikan alarm notifikasi!
+            if (detail.type === "order_added") {
+                playOrderNotification();
+            }
+        });
+
+    window.addEventListener("pangubipop_connection_changed", () => {
+        updateConnectionStatusUI();
     });
 
     // Cross-tab synchronization via native storage event
     window.addEventListener("storage", (e) => {
         if (e.key === "pangubipop_orders") {
-            updatePendingBadge();
-            if (KasirApp.activeTab === "orders") loadOrdersTable();
-            if (KasirApp.activeTab === "reports") renderReports();
+            PangUbiDB.syncFromServer(false).then(() => {
+                updatePendingBadge();
+                loadOrdersTable();
+                if (KasirApp.activeTab === "reports") renderReports();
+            });
             playOrderNotification();
         }
     });
 
     updatePendingBadge();
+    updateConnectionStatusUI();
+}
+
+function updateConnectionStatusUI() {
+    const connected = PangUbiDB.isServerConnected();
+    const serverUrl = PangUbiDB.getServerUrl();
+    const topbarStatus = document.getElementById("db-connection-status");
+    const dbBadge = document.getElementById("db-server-badge");
+
+    if (topbarStatus) {
+        if (connected) {
+            topbarStatus.innerHTML = `<span class="dot-live"></span> Server DB Terhubung`;
+            topbarStatus.title = `Terhubung ke ${serverUrl}`;
+        } else {
+            topbarStatus.innerHTML = `<span class="dot-offline"></span> Mode Lokal (Offline)`;
+            topbarStatus.title = "Server backend belum terhubung, data hanya disimpan di browser ini.";
+        }
+    }
+
+    if (dbBadge) {
+        if (connected) {
+            dbBadge.style.background = "#dcfce7";
+            dbBadge.style.color = "#15803d";
+            dbBadge.innerText = `🟢 Terhubung ke Server SQLite (${serverUrl})`;
+        } else {
+            dbBadge.style.background = "#fef3c7";
+            dbBadge.style.color = "#b45309";
+            dbBadge.innerText = "🟡 Offline (Hanya LocalStorage Browser)";
+        }
+    }
+}
+
+async function refreshOrdersFromServer() {
+    await PangUbiDB.syncFromServer(false);
+    updateConnectionStatusUI();
+    updatePendingBadge();
+    loadOrdersTable();
+    if (KasirApp.activeTab === "reports") renderReports();
 }
 
 function playBeep(freq = 660, duration = 0.15) {
@@ -146,7 +192,7 @@ function playOrderNotification() {
     try {
         playBeep(587.33, 0.12); // D5
         setTimeout(() => playBeep(880, 0.25), 130); // A5
-    } catch (e) {}
+    } catch (e) { }
 }
 
 function updatePendingBadge() {
@@ -484,7 +530,7 @@ function loadOrdersTable() {
     // Filter pencarian
     if (KasirApp.searchQuery) {
         const q = KasirApp.searchQuery;
-        filtered = filtered.filter(o => 
+        filtered = filtered.filter(o =>
             (o.invoice || "").toLowerCase().includes(q) ||
             (o.name || "").toLowerCase().includes(q) ||
             (o.whatsapp || "").toLowerCase().includes(q) ||
@@ -505,10 +551,10 @@ function loadOrdersTable() {
 
     // Render daftar kartu pesanan
     container.innerHTML = filtered.map(order => {
-        const statusClass = 
+        const statusClass =
             order.status === "Baru" ? "status-tag-baru" :
-            order.status === "Diproses" ? "status-tag-proses" :
-            order.status === "Selesai" ? "status-tag-selesai" : "status-tag-batal";
+                order.status === "Diproses" ? "status-tag-proses" :
+                    order.status === "Selesai" ? "status-tag-selesai" : "status-tag-batal";
 
         const sourceClass = order.source.includes("Online") ? "source-tag-online" : "source-tag-pos";
         const sourceIcon = order.source.includes("Online") ? "🌐" : "🛒";
@@ -733,9 +779,30 @@ function renderReports() {
 // ================= 7. DATABASE & PENGATURAN =================
 function loadSettingsForm() {
     const settings = PangUbiDB.getSettings();
-    document.getElementById("setting-store-name").value = settings.storeName || "PangUbiPop";
-    document.getElementById("setting-store-phone").value = settings.storePhone || "088299702438";
-    document.getElementById("setting-cashier-pin").value = settings.cashierPin || "1234";
+    const nameEl = document.getElementById("setting-store-name");
+    const phoneEl = document.getElementById("setting-store-phone");
+    const pinEl = document.getElementById("setting-cashier-pin");
+    const serverEl = document.getElementById("setting-server-url");
+    if (nameEl) nameEl.value = settings.storeName || "PangUbiPop";
+    if (phoneEl) phoneEl.value = settings.storePhone || "088299702438";
+    if (pinEl) pinEl.value = settings.cashierPin || "1234";
+    if (serverEl) serverEl.value = PangUbiDB.getServerUrl() || "http://localhost:3000";
+    updateConnectionStatusUI();
+}
+
+async function handleSaveServerUrl() {
+    const input = document.getElementById("setting-server-url");
+    const url = input ? input.value.trim() : "";
+    const ok = await PangUbiDB.setServerUrl(url);
+    updateConnectionStatusUI();
+    loadOrdersTable();
+    renderReports();
+    updatePendingBadge();
+    if (ok) {
+        alert(`Berhasil terhubung & sinkronisasi dengan server (${PangUbiDB.getServerUrl()})!`);
+    } else {
+        alert("Gagal terhubung ke alamat server tersebut. Pastikan server.js sedang berjalan.");
+    }
 }
 
 function initSettingsForm() {
