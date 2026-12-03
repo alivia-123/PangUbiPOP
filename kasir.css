@@ -83,6 +83,15 @@ body {
     box-shadow: 0 0 8px #4ade80;
 }
 
+.dot-offline {
+    width: 7px;
+    height: 7px;
+    background: #fbbf24;
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 8px #fbbf24;
+}
+
 .kasir-nav {
     display: flex;
     gap: 6px;
